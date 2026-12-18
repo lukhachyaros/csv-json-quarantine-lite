@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV &amp; JSON Quarantine Lite — Free Zero-Upload Browser Cleaner</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111b2e; --alt:#162238; --b:#253552; --txt:#f8fafc; --mut:#94a3b8; --acc:#38bdf8; --ok:#4ade80; --warn:#fbbf24; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); padding:22px 16px 56px; line-height:1.5; }
+    a { color:var(--acc); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { max-width:1080px; margin:0 auto; }
+    .card { background:var(--card); border:1px solid var(--b); border-radius:14px; padding:20px; margin-bottom:16px; }
+    .cta-banner { background:linear-gradient(135deg,#0f172a,#142c4c); border:1px solid #38bdf8; border-radius:14px; padding:18px 20px; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; }
+    h1 { margin:0 0 6px; font-size:24px; }
+    h2 { margin:0 0 8px; font-size:17px; }
+    p { margin:4px 0; color:var(--mut); font-size:14px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; align-items:center; }
+    input, select, textarea { background:#070c16; border:1px solid var(--b); color:var(--txt); border-radius:8px; padding:8px 10px; font-size:13px; }
+    textarea { width:100%; min-height:145px; font-family:ui-monospace,Consolas,monospace; }
+    .btn { cursor:pointer; display:inline-flex; align-items:center; gap:6px; background:var(--alt); border:1px solid var(--b); color:var(--txt); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; }
+    .btn.primary { background:#0284c7; border-color:var(--acc); color:#fff; }
+    .btn.ok { background:#15803d; border-color:var(--ok); color:#fff; }
+    .stats { display:flex; flex-wrap:wrap; gap:10px; font-size:13px; font-weight:700; margin:10px 0; }
+    .pill { background:var(--alt); border:1px solid var(--b); padding:5px 10px; border-radius:8px; }
+    pre { background:#070c16; border:1px solid var(--b); border-radius:10px; padding:12px; overflow:auto; max-height:240px; font-size:12px; font-family:ui-monospace,Consolas,monospace; color:#e2e8f0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>CSV &amp; JSON Quarantine Lite (Browser Sandbox — Zero Upload)</h1>
+      <p>Clean up to <strong>200 sample rows</strong> right inside your browser: strips UTF-8 BOM, auto-detects European semicolons (<code>;</code>), repairs multiline RFC-4180 quotes, neutralizes Excel CSV formula injection, and routes bad/duplicate records into <code>quarantine_rows.jsonl</code> instead of dropping data silently.</p>
+      <div class="row">
+        <button class="btn primary" onclick="loadSample()">Load Dirty Sample CSV</button>
+        <input type="file" id="fileInput" accept=".csv,.tsv,.txt" />
+        <input id="keyCol" placeholder="Dedupe key (e.g. sku)" value="sku" />
+        <input id="dateCols" placeholder="Date col(s)" value="order_date" />
+        <select id="dateOrder">
+          <option value="dmy">DD/MM/YYYY -> ISO</option>
+          <option value="mdy">MM/DD/YYYY -> ISO</option>
+          <option value="iso">Strict YYYY-MM-DD</option>
+        </select>
+        <button class="btn ok" onclick="runClean()">Clean &amp; Audit</button>
+      </div>
+      <textarea id="rawInput" placeholder="Paste up to 200 CSV/TSV rows here or click 'Load Dirty Sample CSV'..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="stats" id="statsBar"><span class="pill">Ready — click Load Dirty Sample CSV or paste rows</span></div>
+      <div class="row">
+        <button class="btn ok" onclick="downloadSample('csv')">Download Sample Clean CSV</button>
+        <button class="btn" onclick="downloadSample('json')">Download Sample JSON</button>
+        <button class="btn" onclick="downloadSample('quarantine')">Download Quarantine JSONL</button>
+      </div>
+      <h2>Clean Records Preview</h2>
+      <pre id="cleanPreview"></pre>
+      <h2>Quarantined Rows Audit Log (Zero Silent Row Loss)</h2>
+      <pre id="quarantinePreview"></pre>
+    </div>
+
+    <div class="cta-banner">
+      <div>
+        <h2>Need Unlimited Batch CLI, SQL INSERT Generator &amp; Offline Studio?</h2>
+        <p>Get the full zero-dependency Node.js CLI (<code>clean-data.mjs</code>), SQL INSERT exporter, offline HTML kit &amp; automated tests for <strong>$4.20</strong> (40% off $7 with code <strong>LAUNCH40</strong>).</p>
+      </div>
+      <div class="row" style="margin:0;">
+        <a class="btn primary" href="https://lukhachy.gumroad.com/l/wbrrrz/LAUNCH40" target="_blank" rel="noopener">Download Pro CLI Kit ($4.20 w/ LAUNCH40)</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Done-For-You Data Cleanup (24h Async)</h2>
+        <p>Have 50k–500k dirty rows, multi-file joins, or a recurring Excel/CSV pipeline? Verify a free 20-row sample dry-run first via Escrow.</p>
+        <div class="row">
+          <a class="btn ok" href="https://contra.com/s/7YesRQL2-messy-csv-excel-and-json-data-cleaning-script" target="_blank" rel="noopener">Contra 0%-Fee Escrow ($60)</a>
+          <a class="btn" href="https://kwork.com/scripting/55848644/clean-messy-csv-excel-json-data-and-write-a-reusable-python-script" target="_blank" rel="noopener">Kwork Starter ($30)</a>
+        </div>
+      </div>
+      <div class="card">
+        <h2>More Free Tools &amp; Source Code</h2>
+        <p>Built by <strong>Yaros Studio</strong> (`HTML/JS/Node/Python/Cloudflare Workers`). Check our live tool suite &amp; engineering guides on GitHub.</p>
+        <div class="row">
+          <a class="btn" href="https://github.com/lukhachyaros/csv-json-quarantine-lite" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="btn" href="https://github.com/lukhachyaros/lukhachyaros" target="_blank" rel="noopener">Portfolio &amp; Guides</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROW_CAP = 200;
+    let lastOut = { headers: [], clean: [], quarantine: [] };
+
+    function detectDelim(txt) {
+      const cleaned = String(txt || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const firstNl = cleaned.indexOf("\n");
+      const header = firstNl === -1 ? cleaned : cleaned.slice(0, firstNl);
+      let best = ",", maxC = 0;
+      for (const d of [",", ";", "\t"]) {
+        let c = 0, q = false;
+        for (const ch of header) { if (ch === '"') q = !q; else if (!q && ch === d) c++; }
+        if (c > maxC) { maxC = c; best = d; }
+      }
+      return { text: cleaned, delimiter: best };
+    }
+
+    function parseCsv(txt, d) {
+      const rows = []; let row = [], field = "", q = false;
+      for (let i = 0; i < txt.length; i++) {
+        const ch = txt[i], nx = txt[i + 1];
+        if (q) {
+          if (ch === '"' && nx === '"') { field += '"'; i++; }
+          else if (ch === '"') q = false;
+          else field += ch;
+          continue;
+        }
+        if (ch === '"' && field.length === 0) q = true;
+        else if (ch === d) { row.push(field); field = ""; }
+        else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+        else field += ch;
+      }
+      if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+      return rows.filter(r => !(r.length === 1 && r[0].trim() === ""));
+    }
+
+    function normH(h, i) { return String(h || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || ("col_" + (i + 1)); }
+
+    function normDate(raw, order) {
+      const s = String(raw || "").trim();
+      if (!s) return { ok: true, value: "" };
+      let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+      if (m) return checkCal(Number(m[1]), Number(m[2]), Number(m[3]));
+      m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s);
+      if (m) {
+        let p1 = Number(m[1]), p2 = Number(m[2]), y = Number(m[3]), day = p1, mo = p2;
+        if (order === "mdy") { mo = p1; day = p2; }
+        else if (order === "iso") {
+          if (p1 <= 12 && p2 > 12) { mo = p1; day = p2; }
+          else if (p2 <= 12 && p1 > 12) { day = p1; mo = p2; }
+          else if (p1 !== p2) return { ok: false, error: "ambiguous_date:" + s };
+        }
+        return checkCal(y, mo, day);
+      }
+      return { ok: false, error: "invalid_date:" + s };
+    }
+
+    function checkCal(y, m, d) {
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return { ok: false, error: "nonexistent_date:" + y + "-" + m + "-" + d };
+      return { ok: true, value: y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") };
+    }
+
+    function runClean() {
+      const { text, delimiter } = detectDelim(document.getElementById("rawInput").value);
+      const all = parseCsv(text, delimiter);
+      if (!all.length) return;
+      const truncated = all.length - 1 > ROW_CAP;
+      const rows = all.slice(0, ROW_CAP + 1);
+      const headers = rows[0].map((h, i) => normH(h, i));
+      const keyCol = normH(document.getElementById("keyCol").value, 0);
+      const dateSet = new Set(document.getElementById("dateCols").value.split(",").map(s => s.trim()).filter(Boolean).map(s => normH(s, 0)));
+      const order = document.getElementById("dateOrder").value;
+      const seen = new Set(), clean = [], quarantine = [];
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], line = i + 1;
+        if (r.length !== headers.length) { quarantine.push({ line, reason: "column_count_mismatch", raw: r }); continue; }
+        const rec = {}; let err = "";
+        for (let c = 0; c < headers.length; c++) {
+          let v = r[c].trim().replace(/\s*\n+\s*/g, " ");
+          if (/^[=+\-@]/.test(v)) v = "'" + v;
+          if (dateSet.has(headers[c])) { const dr = normDate(v, order); if (!dr.ok) { err = dr.error; break; } v = dr.value; }
+          rec[headers[c]] = v;
+        }
+        if (err) { quarantine.push({ line, reason: err, raw: r }); continue; }
+        if (keyCol) {
+          const kv = String(rec[keyCol] || "").toUpperCase();
+          if (!kv) { quarantine.push({ line, reason: "missing_" + keyCol, raw: r }); continue; }
+          if (seen.has(kv)) { quarantine.push({ line, reason: "duplicate_" + keyCol + ":" + kv, raw: r }); continue; }
+          seen.add(kv);
+        }
+        clean.push(rec);
+      }
+
+      lastOut = { headers, clean, quarantine };
+      document.getElementById("statsBar").innerHTML =
+        `<span class="pill">Processed: ${rows.length - 1}${truncated ? " (Lite 200-row cap)" : ""}</span>` +
+        `<span class="pill" style="color:var(--ok)">Clean: ${clean.length}</span>` +
+        `<span class="pill" style="color:var(--warn)">Quarantined: ${quarantine.length}</span>` +
+        `<span class="pill">Delimiter: ${JSON.stringify(delimiter)}</span>`;
+      document.getElementById("cleanPreview").textContent = toCsv(headers, clean);
+      document.getElementById("quarantinePreview").textContent = quarantine.map(q => JSON.stringify(q)).join("\n") || "Zero quarantined rows.";
+    }
+
+    function toCsv(headers, recs) {
+      const esc = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      return [headers.map(esc).join(","), ...recs.map(r => headers.map(h => esc(r[h])).join(","))].join("\n") + "\n";
+    }
+
+    function downloadSample(kind) {
+      if (!lastOut.headers.length) return;
+      let txt = "", fn = "sample-clean.csv";
+      if (kind === "csv") txt = toCsv(lastOut.headers, lastOut.clean);
+      else if (kind === "json") { txt = JSON.stringify(lastOut.clean, null, 2); fn = "sample-clean.json"; }
+      else { txt = lastOut.quarantine.map(q => JSON.stringify(q)).join("\n"); fn = "quarantine_rows.jsonl"; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+      a.download = fn;
+      a.click();
+    }
+
+    function loadSample() {
+      document.getElementById("rawInput").value =
+        "\uFEFFSKU;Customer Name;Order Date;Amount;Note\n" +
+        "sku-101;\"Alice, Inc.\nSuite 4\";18/12/2026;$1,250.50;=SUM(1+1)\n" +
+        "SKU-101;Duplicate Alice;18/12/2026;$99.00;dup\n" +
+        "sku-102;Bob Co;30/02/2026;$45.00;invalid date\n" +
+        "sku-103;Charlie;17/12/2026;$320.00;Ready for SQL";
+      runClean();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById("rawInput").value = r.result; runClean(); };
+      r.readAsText(f);
+    });
+  </script>
+</body>
+</html>
